@@ -13,9 +13,13 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+// Writes only the changed columns. Otherwise two people who change different fields at the
+// same moment would overwrite each other with old values.
+@DynamicUpdate
 @Entity
 @Table(name = "tickets")
 public class Ticket {

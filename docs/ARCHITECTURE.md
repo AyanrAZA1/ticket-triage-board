@@ -68,7 +68,7 @@ Each layer talks only to the one below it.
 - **Trade-off:** no offline tickets, and cache clean-up is our own job. A library such as Workbox would help if the rules grew.
 
 ### Last write wins
-- **Why:** PATCH changes only the fields that were sent, so two people changing different fields usually do not disturb each other.
+- **Why:** PATCH changes only the fields that were sent, and `@DynamicUpdate` makes Hibernate write only the changed columns. So two people changing different fields do not disturb each other.
 - **Trade-off:** if both change the same field, the later one wins without a warning. A `@Version` column with a 409 answer is the usual fix.
 
 ## Security notes

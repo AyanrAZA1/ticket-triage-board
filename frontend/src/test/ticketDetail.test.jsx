@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { apiError, json, makeDetail, mockApi, openApp } from './helpers.jsx';
 
 const updateForm = () => within(screen.getByRole('form', { name: 'Update ticket' }));
@@ -137,4 +137,47 @@ test('loads the ticket after Retry', async () => {
 test('shows a not-found page for an unknown address', () => {
   openApp('/nowhere');
   expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+});
+
+test('shows a comment once when an update brings it first, and keeps newly typed text', async () => {
+  localStorage.setItem('triage.yourName', 'Asha');
+  const comment = { id: 5, author: 'Asha', body: 'Fixed it.', createdAt: '2026-12-28T11:00:00Z' };
+  let finishComment;
+  mockApi(({ method }) => {
+    if (method === 'POST') return new Promise((resolve) => { finishComment = () => resolve(json(comment, 201)); });
+    return json(makeDetail(method === 'PATCH' ? { status: 'RESOLVED', comments: [comment] } : {}));
+  });
+  openApp('/tickets/1');
+  await screen.findByRole('form', { name: 'Add a comment' });
+
+  await userEvent.type(commentForm().getByLabelText('Comment'), 'Fixed it.');
+  await userEvent.click(commentForm().getByRole('button', { name: 'Add comment' }));
+  await userEvent.type(commentForm().getByLabelText('Comment'), ' One more thing');
+  await userEvent.selectOptions(screen.getByLabelText('Status'), 'Resolved');
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await screen.findByText('Changes saved.');
+  finishComment();
+
+  expect(await screen.findByText('Comment added.')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Comments (1)' })).toBeInTheDocument();
+  expect(commentForm().getByLabelText('Comment')).toHaveValue('Fixed it. One more thing');
+});
+
+test('works when the browser blocks storage', async () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+  mockApi(() => json(makeDetail()));
+  openApp('/tickets/1');
+
+  await userEvent.type(await screen.findByLabelText('Your name'), 'Asha');
+
+  expect(screen.getByLabelText('Your name')).toHaveValue('Asha');
+});
+
+test('does not ask the API for an address that is not a ticket number', () => {
+  const requests = mockApi(() => json({}));
+  openApp('/tickets/export');
+
+  expect(screen.getByRole('heading', { name: 'Ticket not found' })).toBeInTheDocument();
+  expect(requests).toEqual([]);
 });

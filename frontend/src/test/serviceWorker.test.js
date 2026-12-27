@@ -9,6 +9,7 @@ let handlers;
 let saved; // path -> response
 let network; // path -> response text, or missing when offline
 let deletedCaches;
+let htmlInstead; // a path that is answered with the app page
 
 const pathOf = (request) => new URL(request.url ?? request, ORIGIN).pathname;
 
@@ -17,9 +18,11 @@ beforeEach(() => {
   saved = new Map();
   network = {};
   deletedCaches = [];
+  htmlInstead = undefined;
 
   const fetch = vi.fn(async (request) => {
     const path = pathOf(request);
+    if (path === htmlInstead) return new Response('<html>', { headers: { 'Content-Type': 'text/html' } });
     if (!(path in network)) throw new TypeError('Failed to fetch');
     const type = path.includes('.') ? 'text/plain' : 'text/html';
     return new Response(network[path], { headers: { 'Content-Type': type } });
@@ -28,7 +31,6 @@ beforeEach(() => {
   const match = async (request, options) => (options?.ignoreVary ? saved.get(pathOf(request))?.clone() : undefined);
   const cache = {
     match,
-    add: async (path) => saved.set(path, await fetch(path)),
     put: async (path, response) => saved.set(path, response),
     keys: async () => [...saved.keys()].map((path) => ({ url: ORIGIN + path })),
     delete: async (request) => saved.delete(pathOf(request)),
@@ -108,4 +110,13 @@ test('shows a new build at once and replaces the saved files', async () => {
 test('deletes caches of older versions when it starts', async () => {
   await send('activate');
   expect(deletedCaches).toEqual(['triage-shell-v0']);
+});
+
+test('refuses to save the app page in place of a missing script', async () => {
+  network = { '/': '<script src="/assets/gone.js"></script>' };
+  // Like many servers: a missing file is answered with the page and status 200.
+  htmlInstead = '/assets/gone.js';
+
+  await expect(send('install')).rejects.toThrow('/assets/gone.js could not be loaded');
+  expect([...saved.keys()]).toEqual([]);
 });

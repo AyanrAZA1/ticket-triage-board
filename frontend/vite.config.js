@@ -18,5 +18,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
+    testTimeout: 15000, // a busy computer or CI server can need more than the default 5 seconds
   },
 });

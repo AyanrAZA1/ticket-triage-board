@@ -7,7 +7,9 @@ spring:
   application:
     name: ticketboard
   datasource:
-    url: ${DB_URL:jdbc:h2:file:./data/ticketboard}
+    # WRITE_DELAY=0: H2 writes each save to disk at once. By default it waits up to half a
+    # second, and a save in that moment would be lost if the process is killed.
+    url: ${DB_URL:jdbc:h2:file:./data/ticketboard;WRITE_DELAY=0}
     username: ${DB_USERNAME:sa}
     password: ${DB_PASSWORD:}
   jpa:

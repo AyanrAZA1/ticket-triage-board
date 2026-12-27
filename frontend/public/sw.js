@@ -15,6 +15,15 @@ function findShellFiles(html) {
   return [...new Set([...links].map((match) => match[1]))];
 }
 
+// Many servers answer a missing file with the app page and status 200. Saved as a
+// script, that page would keep the app blank, so it counts as a failure here.
+async function loadFile(file) {
+  const response = await fetch(file);
+  const isPage = response.headers.get('content-type')?.includes('text/html');
+  if (!response.ok || isPage) throw new Error(`${file} could not be loaded`);
+  return response;
+}
+
 // Saves one version of the app: its files first and the page last, so the saved
 // page never points to a file that is missing. Then removes the previous version's files.
 async function saveShell(response) {
@@ -23,7 +32,7 @@ async function saveShell(response) {
   const cache = await caches.open(CACHE);
 
   for (const file of files) {
-    if (!(await cache.match(file, MATCH))) await cache.add(file);
+    if (!(await cache.match(file, MATCH))) await cache.put(file, await loadFile(file));
   }
   await cache.put(PAGE, response);
 

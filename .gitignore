@@ -5,7 +5,7 @@ node_modules/
 coverage/
 
 # local database and settings
-backend/data/
+data/
 .env
 *.log
 

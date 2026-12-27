@@ -1,0 +1,10 @@
+# Safety net: even when SPRING_PROFILES_ACTIVE=postgres is still set in the terminal or the IDE,
+# the tests stay on their own in-memory database. Without this file they would empty the real one.
+spring:
+  datasource:
+    url: jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update

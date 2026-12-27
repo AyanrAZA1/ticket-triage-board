@@ -142,7 +142,7 @@ class TicketControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"tickets.csv\""))
-                .andExpect(content().string("ID,Title\r\n1,é\r\n"));
+                .andExpect(content().string("\uFEFFID,Title\r\n1,é\r\n"));
     }
 
     // ---- 400: body validation ----

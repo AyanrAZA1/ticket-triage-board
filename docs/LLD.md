@@ -16,7 +16,7 @@ Package `com.ayan.ticketboard`.
 | `repository.TicketSpecifications` | Builds the WHERE part from the filters that are set |
 | `repository.CommentRepository`, `StatusChangeRepository` | Save comments; save and read history rows |
 | `model.*` | Entities `Ticket`, `Comment`, `StatusChange`; enums `TicketStatus`, `Priority` |
-| `dto.*` | Records for request and response JSON |
+| `dto.*` | Records for request and response JSON; `TextRules` holds a rule shared by all text fields |
 | `config.WebConfig` | Reads a blank `status` or `priority` parameter as "no filter" |
 | `config.DataSeeder` | Sample data at startup. Turned off with `SEED_ENABLED=false` |
 
@@ -45,7 +45,7 @@ The field rules are in the [API contract](API.md). They are checked in three pla
 2. **API:** the real check. `@NotBlank` and `@Size` on request records, `@Min` and `@Max` on `page` and `size`. Length is checked before trimming.
 3. **Database:** column length, NOT NULL and CHECK as the last safety net.
 
-After validation, `TicketService` trims the text and removes the zero character, which PostgreSQL cannot store. A blank assignee is saved as `NULL`.
+The character with code zero is refused, because PostgreSQL cannot store it. After validation, `TicketService` trims the text. A blank assignee is saved as `NULL`.
 
 ## One request, step by step
 
@@ -120,6 +120,7 @@ This says what each test file covers, not the result of a run. Results are in th
 | A query string that cannot be decoded gives 400 | `BrokenQueryStringIntegrationTest` |
 | Data is still there after a restart | `DataSurvivesRestartTest` (H2 file in a temporary folder) |
 | Seeder fills only an empty table | `DataSeederTest` |
+| Tests stay in memory even with the `postgres` profile | `PostgresProfileIsSafeInTestsTest` |
 | List page: states, filters, URL, paging, slow answers | `ticketList.test.jsx` |
 | Create form: checks, server errors, no double send | `createTicket.test.jsx` |
 | Detail page: update, comments, not found | `ticketDetail.test.jsx` |

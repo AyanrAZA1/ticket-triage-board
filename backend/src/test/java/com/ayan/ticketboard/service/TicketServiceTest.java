@@ -74,15 +74,6 @@ class TicketServiceTest {
     }
 
     @Test
-    void zeroCharacterIsRemovedBecausePostgresCannotStoreIt() {
-        saveReturnsTheSameTicket();
-
-        TicketDetail ticket = service.createTicket(new CreateTicketRequest("a\u0000b", "Text", null, null));
-
-        assertThat(ticket.title()).isEqualTo("ab");
-    }
-
-    @Test
     void statusChangeIsSavedInTheHistoryWithTheActor() {
         Ticket ticket = existingTicket();
 

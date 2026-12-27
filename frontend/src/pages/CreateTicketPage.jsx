@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createTicket } from '../api/tickets.js';
 import Feedback from '../components/Feedback.jsx';
@@ -31,6 +31,13 @@ export default function CreateTicketPage() {
   const [failure, setFailure] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // The user may leave while the ticket is being saved. Then they must not be pulled back.
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => { isOpen.current = false; };
+  }, []);
+
   function handleChange(event) {
     const { name, value } = event.target;
     setValues((previous) => ({ ...previous, [name]: value }));
@@ -55,9 +62,11 @@ export default function CreateTicketPage() {
     setSaving(true);
     try {
       const created = await createTicket(ticket);
+      if (!isOpen.current) return;
       // "replace": Back then goes to the list, not to the form that was already sent.
       navigate(`/tickets/${created.id}`, { replace: true });
     } catch (error) {
+      if (!isOpen.current) return;
       setFailure(error.message);
       setSaving(false);
       showFieldErrors(form, setErrors, toErrorMap(error.fieldErrors ?? []));

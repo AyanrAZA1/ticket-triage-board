@@ -11,16 +11,19 @@ import com.ayan.ticketboard.repository.TicketRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Adds made-up sample tickets on the first start, so the board is not empty. */
+/**
+ * Adds made-up sample tickets on the first start, so the board is not empty.
+ * Spring calls it when all beans are ready but before the web server accepts requests, so nobody
+ * can see the board half filled.
+ */
 @Component
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
-public class DataSeeder implements ApplicationRunner {
+public class DataSeeder implements SmartInitializingSingleton {
 
     private final TicketRepository ticketRepository;
     private final CommentRepository commentRepository;
@@ -35,7 +38,7 @@ public class DataSeeder implements ApplicationRunner {
 
     @Override
     @Transactional
-    public void run(ApplicationArguments args) {
+    public void afterSingletonsInstantiated() {
         if (ticketRepository.count() > 0) {
             return;
         }

@@ -9,6 +9,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ayan.ticketboard.model.Priority;
+import com.ayan.ticketboard.model.Ticket;
+import com.ayan.ticketboard.model.TicketStatus;
 import com.ayan.ticketboard.repository.CommentRepository;
 import com.ayan.ticketboard.repository.StatusChangeRepository;
 import com.ayan.ticketboard.repository.TicketRepository;
@@ -23,6 +26,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Create, change and comment through the API, each request in its own transaction like in real use.
@@ -42,6 +48,8 @@ class TicketLifecycleIntegrationTest {
     private StatusChangeRepository statusChangeRepository;
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @AfterEach
     void cleanUp() {
@@ -96,6 +104,27 @@ class TicketLifecycleIntegrationTest {
     }
 
     @Test
+    void changesToDifferentFieldsAtTheSameMomentAreBothKept() throws Exception {
+        String url = createTicket();
+        Long id = Long.valueOf(url.substring(url.lastIndexOf('/') + 1));
+        TransactionTemplate first = new TransactionTemplate(transactionManager);
+        TransactionTemplate second = new TransactionTemplate(transactionManager);
+        second.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        first.executeWithoutResult(outer -> {
+            Ticket ticket = ticketRepository.findById(id).orElseThrow();
+            // While the first change is open, someone else changes the priority and is finished first.
+            second.executeWithoutResult(inner ->
+                    ticketRepository.findById(id).orElseThrow().setPriority(Priority.URGENT));
+            ticket.setStatus(TicketStatus.CLOSED);
+        });
+
+        mockMvc.perform(get(url))
+                .andExpect(jsonPath("$.status").value("CLOSED"))
+                .andExpect(jsonPath("$.priority").value("URGENT"));
+    }
+
+    @Test
     void commentsAreKeptOldestFirst() throws Exception {
         String url = createTicket();
 
@@ -103,6 +132,18 @@ class TicketLifecycleIntegrationTest {
         send(post(url + "/comments"), "{\"author\":\"Ravi\",\"body\":\"Second\"}").andExpect(status().isCreated());
 
         mockMvc.perform(get(url)).andExpect(jsonPath("$.comments[*].body", contains("First", "Second")));
+    }
+
+    @Test
+    void zeroCharacterIsRefusedInTextAndSearch() throws Exception {
+        send(post("/api/tickets"), "{\"title\":\"\\u0000\",\"description\":\"Text\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("title"));
+        mockMvc.perform(get("/api/tickets").param("search", "a\0b"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("search"));
+
+        assertThat(ticketRepository.count()).isZero();
     }
 
     @Test

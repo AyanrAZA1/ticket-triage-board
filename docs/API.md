@@ -59,7 +59,7 @@ No match is not an error: 200 with `"content": []`, `"totalElements": 0`, `"tota
 | `priority` | optional, default `MEDIUM` |
 | `assignee` | optional, at most 80 characters; blank means unassigned |
 
-A new ticket always starts as `OPEN`. Text is trimmed. The response is the ticket detail below.
+A new ticket always starts as `OPEN`. Text is trimmed after its length is checked. The character with code zero is refused in every text field, because PostgreSQL cannot store it. The response is the ticket detail below.
 
 ## GET /api/tickets/{id} (ticket detail)
 
@@ -107,13 +107,13 @@ The response is the new comment. Adding a comment also updates the ticket's `upd
 
 ## GET /api/tickets/export
 
-Takes the same `status`, `priority` and `search` as the list, without paging. Returns `text/csv` (UTF-8) as the attachment `tickets.csv`.
+Takes the same `status`, `priority` and `search` as the list, without paging. Returns `text/csv` (UTF-8, with a byte order mark so that Excel shows accents correctly) as the attachment `tickets.csv`.
 Columns: `ID,Title,Description,Status,Priority,Assignee,Created At,Updated At`. With no match, only the header row is returned.
 A cell that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`, so a spreadsheet does not run it as a formula.
 
 ## Errors
 
-Every error has the same shape:
+Every error that reaches the application has the same shape:
 
 ```json
 {
@@ -134,5 +134,7 @@ Every error has the same shape:
 |---|---|
 | 400 | failed validation, unknown status or priority (the message lists the allowed values), malformed JSON, a non-number id, `page` or `size` out of range |
 | 404 | the ticket or the URL does not exist |
-| 405 / 415 | wrong HTTP method / body is not JSON |
+| 405 / 406 / 415 | wrong HTTP method / asked for a format we do not have / body is not JSON |
 | 500 | unexpected problem; the message is generic and details go only to the server log |
+
+One exception: a URL that is not valid HTTP, such as an unencoded `[`, is refused by the web server (Tomcat) with a plain HTML 400 before our code runs.
