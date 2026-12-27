@@ -14,6 +14,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: update
+  jackson:
+    datatype:
+      enum:
+        # Without this, {"status": 1} would be read as the second status.
+        fail-on-numbers-for-enums: true
 
 app:
   seed:
