@@ -1,0 +1,44 @@
+# Runs PostgreSQL and the API together. The frontend still runs with npm.
+#   1. copy .env.example to .env and set DB_PASSWORD
+#   2. docker compose up --build
+# Docker Compose reads .env by itself. Spring Boot does not (see .env.example).
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ticketboard
+      POSTGRES_USER: ${DB_USERNAME:-ticketboard}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the .env file}
+    ports:
+      # Reachable from this computer only, not from the network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # PostgreSQL runs this file only when the volume is still empty.
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      # "-h 127.0.0.1" matters: during first setup PostgreSQL listens only on its
+      # socket, so this stays unhealthy until schema.sql has finished.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      # "db" is the service name above; inside Docker it works as a host name.
+      DB_URL: jdbc:postgresql://db:5432/ticketboard
+      DB_USERNAME: ${DB_USERNAME:-ticketboard}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the .env file}
+      SEED_ENABLED: ${SEED_ENABLED:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # The API has no login, so it is also kept to this computer.
+      - "127.0.0.1:8085:8085"
+
+volumes:
+  db-data:
