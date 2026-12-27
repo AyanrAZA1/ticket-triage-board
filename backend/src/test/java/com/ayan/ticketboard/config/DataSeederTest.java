@@ -40,7 +40,7 @@ class DataSeederTest {
 
     @Test
     void emptyDatabaseGetsTwelveTicketsCoveringEveryStatusAndPriority() {
-        seeder.run(null);
+        seeder.afterSingletonsInstantiated();
 
         List<Ticket> tickets = ticketRepository.findAll();
         assertThat(tickets).hasSize(12);
@@ -54,8 +54,8 @@ class DataSeederTest {
 
     @Test
     void secondRunAddsNothing() {
-        seeder.run(null);
-        seeder.run(null);
+        seeder.afterSingletonsInstantiated();
+        seeder.afterSingletonsInstantiated();
 
         assertThat(ticketRepository.count()).isEqualTo(12);
     }
@@ -64,7 +64,7 @@ class DataSeederTest {
     void existingDataIsLeftAlone() {
         ticketRepository.save(new Ticket("Mine", "Text", Priority.LOW, null, Instant.now()));
 
-        seeder.run(null);
+        seeder.afterSingletonsInstantiated();
 
         assertThat(ticketRepository.count()).isEqualTo(1);
     }
