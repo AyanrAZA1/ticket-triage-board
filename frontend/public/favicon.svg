@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#12403a"/>
+  <!-- a paper ticket with a notch on each side of the tear line -->
+  <path fill="#fff" d="M156 104h200a24 24 0 0 1 24 24v44a26 26 0 0 0 0 52v160a24 24 0 0 1-24 24H156a24 24 0 0 1-24-24V224a26 26 0 0 0 0-52v-44a24 24 0 0 1 24-24z"/>
+  <path stroke="#12403a" stroke-width="8" stroke-dasharray="16 14" d="M174 198h164"/>
+  <rect x="172" y="136" width="72" height="24" rx="12" fill="#12403a"/>
+  <!-- three lines sorted by weight: the triage -->
+  <rect x="172" y="240" width="168" height="32" rx="16" fill="#e39a1b"/>
+  <rect x="172" y="294" width="120" height="32" rx="16" fill="#12403a"/>
+  <rect x="172" y="348" width="72" height="32" rx="16" fill="#12403a"/>
+</svg>
