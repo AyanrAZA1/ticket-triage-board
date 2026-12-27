@@ -1,0 +1,10 @@
+# Used when SPRING_PROFILES_ACTIVE=postgres.
+# The tables come from database/schema.sql; Hibernate only checks that they match.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ticketboard}
+    username: ${DB_USERNAME:ticketboard}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate

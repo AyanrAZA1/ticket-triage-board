@@ -1,0 +1,16 @@
+# build output
+target/
+dist/
+node_modules/
+coverage/
+
+# local database and settings
+backend/data/
+.env
+*.log
+
+# editors
+.idea/
+.vscode/
+*.iml
+.DS_Store
