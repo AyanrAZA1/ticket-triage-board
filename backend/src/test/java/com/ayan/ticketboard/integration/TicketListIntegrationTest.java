@@ -180,7 +180,7 @@ class TicketListIntegrationTest {
 
         mockMvc.perform(get("/api/tickets/export?status=CLOSED&priority=LOW&search=printer&size=0"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(CSV_HEADER + match.getId()
+                .andExpect(content().string("\uFEFF" + CSV_HEADER + match.getId()
                         + ",\"'=printer, \"\"big\"\"\",x,CLOSED,LOW,,2026-01-01T10:05:00Z,2026-01-01T10:05:00Z\r\n"));
     }
 
@@ -188,7 +188,7 @@ class TicketListIntegrationTest {
     void exportOfAnEmptyDatabaseGivesOnlyTheHeader() throws Exception {
         mockMvc.perform(get("/api/tickets/export"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(CSV_HEADER));
+                .andExpect(content().string("\uFEFF" + CSV_HEADER));
     }
 
     /** Some tickets match only one of the filters, so a filter that is silently ignored fails the tests. */

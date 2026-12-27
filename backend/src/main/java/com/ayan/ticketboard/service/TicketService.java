@@ -52,7 +52,7 @@ public class TicketService {
 
     public PageResponse<TicketSummary> listTickets(TicketStatus status, Priority priority, String search,
             int page, int size) {
-        Specification<Ticket> filter = TicketSpecifications.matching(status, priority, cleanOrNull(search));
+        Specification<Ticket> filter = TicketSpecifications.matching(status, priority, trimToNull(search));
         Pageable pageable = PageRequest.of(page, size, NEWEST_FIRST);
 
         // JPA counts skipped rows with an int, so a page this far away cannot be queried. It is empty anyway.
@@ -63,7 +63,7 @@ public class TicketService {
     }
 
     public String exportTickets(TicketStatus status, Priority priority, String search) {
-        Specification<Ticket> filter = TicketSpecifications.matching(status, priority, cleanOrNull(search));
+        Specification<Ticket> filter = TicketSpecifications.matching(status, priority, trimToNull(search));
         return csvExporter.export(ticketRepository.findAll(filter, NEWEST_FIRST));
     }
 
@@ -75,10 +75,10 @@ public class TicketService {
     public TicketDetail createTicket(CreateTicketRequest request) {
         Priority priority = request.priority() == null ? Priority.MEDIUM : request.priority();
         Ticket ticket = new Ticket(
-                clean(request.title()),
-                clean(request.description()),
+                request.title().trim(),
+                request.description().trim(),
                 priority,
-                cleanOrNull(request.assignee()),
+                trimToNull(request.assignee()),
                 now());
         return toDetail(ticketRepository.save(ticket));
     }
@@ -103,7 +103,7 @@ public class TicketService {
             changed = true;
         }
         if (request.assignee() != null) {
-            String newAssignee = cleanOrNull(request.assignee());
+            String newAssignee = trimToNull(request.assignee());
             if (!Objects.equals(newAssignee, ticket.getAssignee())) {
                 ticket.setAssignee(newAssignee);
                 changed = true;
@@ -119,13 +119,13 @@ public class TicketService {
     public CommentResponse addComment(Long ticketId, AddCommentRequest request) {
         Ticket ticket = findTicket(ticketId);
         Instant now = now();
-        Comment comment = new Comment(ticket, clean(request.author()), clean(request.body()), now);
+        Comment comment = new Comment(ticket, request.author().trim(), request.body().trim(), now);
         ticket.setUpdatedAt(now);
         return CommentResponse.from(commentRepository.save(comment));
     }
 
     private void changeStatus(Ticket ticket, TicketStatus newStatus, String requestedActor, Instant now) {
-        String actor = cleanOrNull(requestedActor);
+        String actor = trimToNull(requestedActor);
         if (actor == null) {
             actor = DEFAULT_ACTOR;
         }
@@ -148,16 +148,7 @@ public class TicketService {
         return Instant.now().truncatedTo(ChronoUnit.MILLIS);
     }
 
-    /** Trims the text and removes the zero character, which PostgreSQL cannot store. */
-    private static String clean(String text) {
-        return text.replace("\u0000", "").trim();
-    }
-
-    private static String cleanOrNull(String text) {
-        if (text == null) {
-            return null;
-        }
-        String cleaned = clean(text);
-        return cleaned.isEmpty() ? null : cleaned;
+    private static String trimToNull(String text) {
+        return text == null || text.isBlank() ? null : text.trim();
     }
 }

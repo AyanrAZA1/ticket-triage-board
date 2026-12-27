@@ -4,6 +4,7 @@ import com.ayan.ticketboard.dto.AddCommentRequest;
 import com.ayan.ticketboard.dto.CommentResponse;
 import com.ayan.ticketboard.dto.CreateTicketRequest;
 import com.ayan.ticketboard.dto.PageResponse;
+import com.ayan.ticketboard.dto.TextRules;
 import com.ayan.ticketboard.dto.TicketDetail;
 import com.ayan.ticketboard.dto.TicketSummary;
 import com.ayan.ticketboard.dto.UpdateTicketRequest;
@@ -13,6 +14,7 @@ import com.ayan.ticketboard.service.TicketService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.HttpHeaders;
@@ -35,6 +37,9 @@ public class TicketController {
 
     private static final MediaType CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
 
+    // Tells Excel that the file is UTF-8. Without it, accents and Hindi text look broken there.
+    private static final String UTF8_MARK = "\uFEFF";
+
     private final TicketService ticketService;
 
     public TicketController(TicketService ticketService) {
@@ -45,7 +50,9 @@ public class TicketController {
     public PageResponse<TicketSummary> listTickets(
             @RequestParam(required = false) TicketStatus status,
             @RequestParam(required = false) Priority priority,
-            @RequestParam(required = false) String search,
+            @RequestParam(required = false)
+            @Pattern(regexp = TextRules.NO_ZERO_CHARACTER, message = "search contains a character that is not allowed")
+            String search,
             @RequestParam(defaultValue = "0")
             @Min(value = 0, message = "page must be 0 or more") int page,
             @RequestParam(defaultValue = "10")
@@ -58,12 +65,14 @@ public class TicketController {
     public ResponseEntity<byte[]> exportTickets(
             @RequestParam(required = false) TicketStatus status,
             @RequestParam(required = false) Priority priority,
-            @RequestParam(required = false) String search) {
+            @RequestParam(required = false)
+            @Pattern(regexp = TextRules.NO_ZERO_CHARACTER, message = "search contains a character that is not allowed")
+            String search) {
         String csv = ticketService.exportTickets(status, priority, search);
         return ResponseEntity.ok()
                 .contentType(CSV)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"tickets.csv\"")
-                .body(csv.getBytes(StandardCharsets.UTF_8));
+                .body((UTF8_MARK + csv).getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/{id}")
