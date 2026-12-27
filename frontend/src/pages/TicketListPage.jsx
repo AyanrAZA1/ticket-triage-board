@@ -34,6 +34,13 @@ export default function TicketListPage() {
   const lastSearch = useRef(search);
   const searchRef = useRef(null);
 
+  // The newest filters asked for. React may show a new URL a moment later, and a second
+  // change in that moment must build on the first one, not on the old URL.
+  const wanted = useRef({});
+  useEffect(() => {
+    wanted.current = { status, priority, search };
+  }, [status, priority, search]);
+
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -41,7 +48,8 @@ export default function TicketListPage() {
   const reload = () => setReloadCount((count) => count + 1);
 
   function changeFilters(changes, options) {
-    const next = { status, priority, search, ...changes };
+    const next = { ...wanted.current, ...changes };
+    wanted.current = next;
     // "page" is left out on purpose: a new filter always starts at page 1.
     setParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value)), options);
   }
@@ -54,7 +62,7 @@ export default function TicketListPage() {
 
   function clearFilters() {
     setSearchText('');
-    setParams({});
+    changeFilters({ status: '', priority: '', search: '' });
     // The clicked button disappears now, so keyboard focus needs a new place.
     searchRef.current.focus();
   }

@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { apiError, json, makeDetail, makeTicket, mockApi, openApp, pageOf } from './helpers.jsx';
 
 const url = () => screen.getByTestId('url').textContent;
@@ -101,9 +101,16 @@ test('waits for a pause in typing before it searches', async () => {
   openApp();
   await screen.findByText('1 ticket');
 
-  await userEvent.type(screen.getByLabelText('Search'), 'reset');
+  // Fake time: on a busy computer real key presses can be more than 300 ms apart.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  for (const text of ['r', 're', 'res', 'rese', 'reset']) {
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: text } });
+    await act(async () => vi.advanceTimersByTime(299));
+  }
+  expect(requests).toHaveLength(1);
 
-  await waitFor(() => expect(requests.map((request) => request.query.search)).toEqual([undefined, 'reset']));
+  await act(async () => vi.advanceTimersByTime(1));
+  expect(requests.map((request) => request.query.search)).toEqual([undefined, 'reset']);
   expect(url()).toBe('/?search=reset');
 });
 

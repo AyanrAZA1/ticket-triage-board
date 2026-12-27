@@ -8,6 +8,7 @@ window.matchMedia = () => ({ matches: false });
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
