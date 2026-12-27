@@ -1,0 +1,11 @@
+# Used by all tests, on top of the real src/main/resources/application.yml.
+# Every test context gets its own empty in-memory database, never the file database.
+spring:
+  datasource:
+    url: jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+
+app:
+  seed:
+    enabled: false
