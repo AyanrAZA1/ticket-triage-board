@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { vi } from 'vitest';
 import App from '../App.jsx';
 
@@ -29,17 +29,23 @@ export function mockApi(answer) {
   return requests;
 }
 
-// Makes the URL visible to the tests.
-function CurrentUrl() {
+// Stands in for the browser's address bar and Back button.
+function BrowserBar() {
+  const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  return <output data-testid="url">{pathname + search}</output>;
+  return (
+    <>
+      <output data-testid="url">{pathname + search}</output>
+      <button type="button" onClick={() => navigate(-1)}>Test: browser Back</button>
+    </>
+  );
 }
 
 export function openApp(url = '/') {
   return render(
     <MemoryRouter initialEntries={[url]}>
       <App />
-      <CurrentUrl />
+      <BrowserBar />
     </MemoryRouter>,
   );
 }

@@ -28,7 +28,8 @@ export default function CommentForm({ ticketId, name, onName, onAdded }) {
     try {
       const comment = await addComment(ticketId, { author: name.trim(), body: body.trim() });
       onAdded(comment);
-      setBody('');
+      // Text typed while saving is a new comment: keep it.
+      setBody((latest) => (latest === body ? '' : latest));
       setFeedback({ success: 'Comment added.' });
     } catch (error) {
       setFeedback({ error: error.message });

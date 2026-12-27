@@ -22,15 +22,17 @@ function TicketDetail({ id }) {
   const [error, setError] = useState(null);
   const [reloadCount, setReloadCount] = useState(0);
   const [name, setName] = useStoredName();
+  const isNumber = /^\d+$/.test(id);
   const reload = () => setReloadCount((count) => count + 1);
 
   useEffect(() => {
+    if (!isNumber) return undefined; // for example /tickets/export: do not ask the API
     const controller = new AbortController();
 
     async function load() {
       setError(null);
       try {
-        const data = await getTicket(encodeURIComponent(id), controller.signal);
+        const data = await getTicket(id, controller.signal);
         if (!controller.signal.aborted) setTicket(data);
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure);
@@ -47,15 +49,15 @@ function TicketDetail({ id }) {
   }, []);
 
   function showNewComment(comment) {
-    setTicket((previous) => ({
-      ...previous,
-      updatedAt: comment.createdAt,
-      comments: [...previous.comments, comment],
-    }));
+    setTicket((previous) => {
+      // An update that was saved at the same moment may have brought this comment already.
+      if (previous.comments.some(({ id: known }) => known === comment.id)) return previous;
+      return { ...previous, updatedAt: comment.createdAt, comments: [...previous.comments, comment] };
+    });
   }
 
-  // The API answers 400 when the id is not a number. For the user that is also "no such ticket".
-  const notFound = error?.status === 404 || error?.status === 400;
+  // The API answers 400 when the number is far too big. For the user that is also "no such ticket".
+  const notFound = !isNumber || error?.status === 404 || error?.status === 400;
   usePageTitle(notFound ? 'Ticket not found' : ticket ? `#${ticket.id} ${ticket.title}` : 'Ticket');
 
   if (notFound) {

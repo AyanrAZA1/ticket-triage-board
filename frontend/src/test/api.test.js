@@ -35,3 +35,11 @@ test('leaves empty filters out of the export link and encodes the search', () =>
   );
   expect(exportUrl({ status: '', priority: '', search: ' ' })).toBe('/api/tickets/export');
 });
+
+test('keeps the filters in older browsers without URLSearchParams.size', () => {
+  vi.spyOn(URLSearchParams.prototype, 'size', 'get').mockReturnValue(undefined);
+
+  expect(exportUrl({ status: 'OPEN', priority: 'HIGH', search: '' })).toBe(
+    '/api/tickets/export?status=OPEN&priority=HIGH',
+  );
+});

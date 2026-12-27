@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
-import { apiError, makeTicket, mockApi, openApp, pageOf } from './helpers.jsx';
+import { apiError, json, makeDetail, makeTicket, mockApi, openApp, pageOf } from './helpers.jsx';
 
 const url = () => screen.getByTestId('url').textContent;
 
@@ -175,4 +175,48 @@ test('ignores a slow answer that arrives after a newer one', async () => {
 
   expect(screen.getByText('Newer answer')).toBeInTheDocument();
   expect(screen.queryByText('Older answer')).not.toBeInTheDocument();
+});
+
+test('the search box follows the Back button', async () => {
+  mockApi(() => pageOf([makeTicket()]));
+  openApp('/?search=reset');
+  await screen.findByText('1 ticket');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  await waitFor(() => expect(url()).toBe('/'));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Test: browser Back' }));
+
+  await waitFor(() => expect(screen.getByLabelText('Search')).toHaveValue('reset'));
+  expect(url()).toBe('/?search=reset');
+});
+
+test('keeps keyboard focus on the last page and after clearing the filters', async () => {
+  const requests = mockApi(({ query }) =>
+    pageOf([makeTicket()], { page: Number(query.page), totalElements: 11, totalPages: 2 }),
+  );
+  openApp('/?status=OPEN');
+  await screen.findByText('Page 1 of 2');
+
+  const next = screen.getByRole('button', { name: 'Next' });
+  await userEvent.click(next);
+  await screen.findByText('Page 2 of 2');
+  expect(next).toHaveFocus();
+  expect(next).toHaveAttribute('aria-disabled', 'true');
+
+  const sent = requests.length;
+  await userEvent.click(next);
+  expect(requests).toHaveLength(sent);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(screen.getByLabelText('Search')).toHaveFocus();
+});
+
+test('moves focus to the new page when a ticket is opened', async () => {
+  mockApi(({ path }) => (path === '/api/tickets' ? pageOf([makeTicket()]) : json(makeDetail())));
+  openApp();
+
+  await userEvent.click(await screen.findByRole('link', { name: 'Cannot reset password' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Cannot reset password' })).toBeInTheDocument();
+  expect(screen.getByRole('main')).toHaveFocus();
 });

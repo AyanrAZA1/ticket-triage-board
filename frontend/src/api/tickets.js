@@ -63,7 +63,8 @@ function toQuery(params) {
     const text = String(value ?? '').trim();
     if (text) query.set(key, text);
   }
-  return query.size ? `?${query}` : '';
+  const result = query.toString();
+  return result ? `?${result}` : '';
 }
 
 export function listTickets({ status, priority, search, page, size }, signal) {

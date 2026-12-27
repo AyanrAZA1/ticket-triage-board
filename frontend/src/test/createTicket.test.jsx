@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
-import { apiError, json, makeDetail, mockApi, openApp } from './helpers.jsx';
+import { apiError, json, makeDetail, mockApi, openApp, pageOf } from './helpers.jsx';
 
 const title = () => screen.getByLabelText('Title');
 const description = () => screen.getByLabelText('Description');
@@ -58,4 +58,24 @@ test('creates the ticket once and opens it', async () => {
     priority: 'URGENT',
     assignee: '',
   });
+});
+
+test('does not pull the user back who left while the ticket was being saved', async () => {
+  let finishSaving;
+  mockApi(({ method }) =>
+    method === 'POST'
+      ? new Promise((resolve) => { finishSaving = () => resolve(json(makeDetail({ id: 7 }), 201)); })
+      : pageOf([]),
+  );
+  openApp('/tickets/new');
+  await userEvent.type(title(), 'Login fails');
+  await userEvent.type(description(), 'Since this morning');
+  await submit();
+
+  await userEvent.click(screen.getByRole('link', { name: 'All tickets' }));
+  await screen.findByRole('heading', { name: 'No tickets yet' });
+  finishSaving();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  expect(screen.getByTestId('url')).toHaveTextContent(/^\/$/);
 });

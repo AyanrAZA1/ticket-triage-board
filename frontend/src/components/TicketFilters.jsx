@@ -1,13 +1,15 @@
 import { exportUrl } from '../api/tickets.js';
-import { PRIORITIES, STATUSES } from '../constants.js';
+import { LIMITS, PRIORITIES, STATUSES } from '../constants.js';
 import FormField from './FormField.jsx';
 
-export default function TicketFilters({ filters, searchText, hasFilters, onSearchText, onFilter, onClear }) {
+export default function TicketFilters({ filters, searchText, hasFilters, searchRef, onSearchText, onFilter, onClear }) {
   return (
     <form className="filters" role="search" aria-label="Filter tickets" onSubmit={(event) => event.preventDefault()}>
       <FormField
         label="Search"
         type="search"
+        ref={searchRef}
+        maxLength={LIMITS.search}
         placeholder="Title or description"
         value={searchText}
         onChange={(event) => onSearchText(event.target.value)}

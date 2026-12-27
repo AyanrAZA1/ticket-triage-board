@@ -32,6 +32,7 @@ export default function TicketListPage() {
 
   const [searchText, setSearchText] = useState(search);
   const lastSearch = useRef(search);
+  const searchRef = useRef(null);
 
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -54,6 +55,8 @@ export default function TicketListPage() {
   function clearFilters() {
     setSearchText('');
     setParams({});
+    // The clicked button disappears now, so keyboard focus needs a new place.
+    searchRef.current.focus();
   }
 
   // Search box to URL, after a short pause in typing.
@@ -127,6 +130,7 @@ export default function TicketListPage() {
         filters={filters}
         searchText={searchText}
         hasFilters={hasFilters}
+        searchRef={searchRef}
         onSearchText={setSearchText}
         onFilter={changeFilters}
         onClear={clearFilters}

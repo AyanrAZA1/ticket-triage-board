@@ -47,7 +47,8 @@ export default function UpdateTicketForm({ ticket, name, onName, onUpdated }) {
     try {
       const updated = await updateTicket(ticket.id, changes);
       onUpdated(updated);
-      setEdits({});
+      // Changes made while saving are not sent yet: keep them.
+      setEdits((latest) => (latest === edits ? {} : latest));
       setFeedback({ success: 'Changes saved.' });
     } catch (error) {
       setFeedback({ error: error.message });
